@@ -99,7 +99,12 @@ do
   vim.g.maplocalleader = ' '
 
   -- Set to true if you have a Nerd Font installed and selected in the terminal
-  vim.g.have_nerd_font = false
+  vim.g.have_nerd_font = true
+
+  -- Neovide: use the same Nerd Font as Windows Terminal so icons render correctly
+  if vim.g.neovide then
+    vim.o.guifont = 'JetBrainsMono Nerd Font:h12'
+  end
 
   -- [[ Setting options ]]
   --  See `:help vim.o`
@@ -110,7 +115,7 @@ do
   vim.o.number = true
   -- You can also add relative line numbers, to help with jumping.
   --  Experiment for yourself to see if you like it!
-  -- vim.o.relativenumber = true
+  vim.o.relativenumber = true
 
   -- Enable mouse mode, can be useful for resizing splits for example!
   vim.o.mouse = 'a'
@@ -209,7 +214,12 @@ do
     },
   }
 
-  vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
+  vim.keymap.set('n', '<leader>Q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
+
+  -- Clear multicursors (0.13 default is CTRL-L, but that's used for window navigation here)
+  vim.keymap.set({ 'n', 'x' }, '<leader>q', function()
+    vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace 'nvim.multicursor', 0, -1)
+  end, { desc = 'Clear multicursors' })
 
   -- Exit terminal mode in the builtin terminal with a shortcut that is a bit easier
   -- for people to discover. Otherwise, you normally need to press <C-\><C-n>, which
@@ -278,7 +288,28 @@ do
   --
   --  In this section we set up some autocommands to run build
   --  steps for certain plugins after they are installed or updated.
+  --
 
+
+vim.pack.add {
+  {
+    src = "https://github.com/obsidian-nvim/obsidian.nvim",
+    version = vim.version.range "*", -- use latest release, remove to use latest commit
+  },
+}
+
+
+-- Orgmode disabled: using obsidian.nvim for organization for now
+-- vim.pack.add({ 'https://github.com/nvim-orgmode/orgmode' })
+
+-- -- Setup orgmode
+-- require('orgmode').setup({
+--   org_agenda_files = '~/orgfiles/**/*',
+--   org_default_notes_file = '~/orgfiles/refile.org',
+-- })
+
+-- -- Experimental LSP support
+-- vim.lsp.enable('org')
   local function run_build(name, cmd, cwd)
     local result = vim.system(cmd, { cwd = cwd }):wait()
     if result.code ~= 0 then
@@ -1023,7 +1054,7 @@ do
   -- NOTE: You can add your own plugins, configuration, etc. in `lua/custom/plugins/*.lua`.
   --
   -- For independent modules, uncomment the convenience loader:
-  -- require 'custom.plugins'
+  require 'custom.plugins'
   --
   -- `custom.plugins` automatically loads files from that directory, but their
   -- order is unspecified. If plugins depend on each other, keep them in the same
