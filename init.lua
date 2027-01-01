@@ -113,6 +113,12 @@ do
 
   -- Make line numbers default
   vim.o.number = true
+
+  -- Indent with 4 spaces by default (guess-indent still adapts to existing files)
+  vim.o.expandtab = true
+  vim.o.tabstop = 4
+  vim.o.shiftwidth = 4
+  vim.o.softtabstop = 4
   -- You can also add relative line numbers, to help with jumping.
   --  Experiment for yourself to see if you like it!
   vim.o.relativenumber = true
@@ -455,10 +461,15 @@ do
   --
   -- If you want to see what colorschemes are already installed, you can use `:Telescope colorscheme`.
   vim.pack.add { gh 'folke/tokyonight.nvim' }
+  -- Let Windows Terminal's opacity/acrylic show through (Neovide keeps its solid background)
+  local transparent = not vim.g.neovide
   ---@diagnostic disable-next-line: missing-fields
   require('tokyonight').setup {
+    transparent = transparent,
     styles = {
       comments = { italic = false }, -- Disable italics in comments
+      sidebars = transparent and 'transparent' or 'dark',
+      floats = transparent and 'transparent' or 'dark',
     },
   }
 

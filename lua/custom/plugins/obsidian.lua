@@ -56,3 +56,49 @@ end, { desc = "[O]bsidian this [W]eek's TODO" })
 
 -- <leader>ot: open today's daily note (1 Daily/YYYY-MM-DD.md, created from template if missing)
 vim.keymap.set("n", "<leader>ot", "<cmd>Obsidian today<cr>", { desc = "[O]bsidian [T]oday's note" })
+
+-- <leader>op: pick an active project (Type: Project + Status: In Progress in "4 Notes")
+-- Returns the values of a frontmatter property, written as "Key: value" or as a "- value" list
+local function frontmatter_values(lines, key)
+  local values, in_key = {}, false
+  for i = 2, #lines do
+    local line = lines[i]:gsub("\r$", "")
+    if line:match "^%-%-%-%s*$" then break end
+    local name, inline = line:match "^([%w%-_ ]+):%s*(.-)%s*$"
+    if name then
+      in_key = name == key
+      if in_key and inline ~= "" then table.insert(values, inline) end
+    elseif in_key then
+      local item = line:match "^%s*%-%s+(.-)%s*$"
+      if item then table.insert(values, item) end
+    end
+  end
+  return values
+end
+
+vim.keymap.set("n", "<leader>op", function()
+  local dir = vim.fs.joinpath(vim.fn.expand "~/Documents/Obsidian/holtvedt-vault", "4 Notes")
+  local projects = {}
+  for file, kind in vim.fs.dir(dir) do
+    if kind == "file" and file:match "%.md$" then
+      local lines = vim.fn.readfile(vim.fs.joinpath(dir, file), "", 40)
+      if
+        (lines[1] or ""):match "^%-%-%-"
+        and vim.tbl_contains(frontmatter_values(lines, "Type"), "Project")
+        and vim.tbl_contains(frontmatter_values(lines, "Status"), "In Progress")
+      then
+        table.insert(projects, (file:gsub("%.md$", "")))
+      end
+    end
+  end
+
+  if #projects == 0 then
+    vim.notify("No projects with Status: In Progress", vim.log.levels.INFO)
+    return
+  end
+
+  table.sort(projects)
+  vim.ui.select(projects, { prompt = "Active projects" }, function(choice)
+    if choice then vim.cmd.edit(vim.fn.fnameescape(vim.fs.joinpath(dir, choice .. ".md"))) end
+  end)
+end, { desc = "[O]bsidian active [P]rojects" })
